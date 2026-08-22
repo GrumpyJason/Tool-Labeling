@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Tool Labeling Homepage</title>
+
+        <style>
+            .container {
+                display: flex;
+                justify-content: center;
+                align-items: center;
+                gap: 180px;
+                margin-top: 90px;
+            }
+
+            .option {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                cursor: pointer;
+            }
+
+            .option img {
+                width: 330px;
+                height: 330px;
+                object-fit: contain;
+            }
+
+            .option p {
+                font-size: 25px;
+                margin-top: 25px;
+            }
+
+            .upload-icon {
+                width: 360px;
+                height: 360px;
+            }
+        </style>
+    </head>
+
+    <script>
+        function chooseImage() {
+            document.getElementById("imageInput").click();
+
+            const fileInput = document.getElementById("imageInput");
+            let selectedFile = null;
+
+            fileInput.addEventListener("change", (event) => {                
+                // event.target.files is an array-like list of selected files
+                // [0] grabs the first file chosen by the user
+                selectedFile = event.target.files[0]; 
+                fileName = selectedFile.name;
+                
+                window.location.href = "http://127.0.0.1:8000/analyze/single/" + fileName;
+                
+            });
+        }
+
+        function toBroadcast() {
+            window.location.href = "http://127.0.0.1:8000/analyze/webcam/";
+        }
+    </script>
+
+    <body>
+        <h1 style="font-size: 50px; text-align: center;">Tool Labeling Homepage</h1>
+        <div class="container">
+            <div class="option" onclick="toBroadcast()">
+                <img src="/static/icons_html/webcam_icon.png" alt="use webcam">
+                <p>Live Webcam</p>
+            </div>
+
+            <div class="option" onclick="chooseImage()">
+                <img src="/static/icons_html/upload_icon.png" alt="upload image">
+                <p>Upload an Image</p>
+            </div>
+            <input 
+                type="file"
+                id="imageInput"
+                accept="image/*"
+                style="display: none;" 
+            >
+        </div>
+    </body>
+</html>

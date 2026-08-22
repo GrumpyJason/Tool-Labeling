@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Tool Detection Interface (Single Image)</title>
+
+        <style>
+            .image-container {
+                position: relative;
+                display: inline-block; 
+            }
+
+            .workspace-image {
+                display: block;
+            }
+
+            .box {
+                position: absolute;
+                border: 3px solid rgba(252, 0, 0, 0.5);
+                box-sizing: border-box;
+                cursor: pointer;
+            }
+
+            .label {
+                position: absolute;
+                top: -32px;
+                left: 0;
+                font-family: Arial, sans-serif;
+                font-size: 14px;
+                white-space: nowrap;
+                font-weight: bold;
+            }
+
+            .label-bottom {
+                top: 8px;
+            }
+
+            .tooltip {
+                display: none;
+                position: absolute;
+                left: 0;
+                top: 100%;
+                width: 250px;
+                background: rgba(220, 235, 245, 0.8);
+                border: 2px solid black;
+                padding: 10px;
+                font-family: Arial, sans-serif;
+                font-size: 11px;
+                z-index: 10;
+            }
+
+            .box:hover .tooltip {
+                display: block;
+            }
+        </style>
+
+        <script>
+            function loadFunction() {
+                const data = JSON.parse('{{ objects | tojson | safe }}');
+                const container = document.getElementById("imageContainer"); 
+                const img = document.querySelector(".workspace-image"); 
+                const imgWidth = data[0].image.width; 
+                const imgHeight = data[0].image.height;
+
+                container.style.width = imgWidth * 1.5 + "px";
+                container.style.height = imgHeight * 1.5 + "px";
+                img.style.width = imgWidth * 1.5 + "px";
+                img.style.height = imgHeight * 1.5 + "px";
+
+                const detections = data.slice(1)
+                detections.forEach(obj => {
+                    const [x1, y1, x2, y2] = obj.bbox;
+
+                    const box = document.createElement("div");
+                    box.className = "box";
+                    box.style.left = parseInt(x1 * 1.5) + "px";
+                    box.style.top = parseInt(y1 * 1.5) + "px";
+                    box.style.width = parseInt((x2 - x1) * 1.5) + "px";
+                    box.style.height = parseInt((y2 - y1) * 1.5) + "px";
+
+                    box.innerHTML = `
+                        <div class="label">
+                            Tool: ${obj.name} (Confidence: ${obj.confidence}) 
+                        </div>
+
+                        <div class="tooltip">
+                            <strong>Reasoning:</strong>
+                            <br>
+                            ${obj.reasoning}
+                            <br>
+                            <br>
+                            <strong>Uncertainty:</strong>
+                            <br>
+                            ${obj.uncertainty}
+                        </div>
+                    `;
+
+                    container.appendChild(box);
+
+                    const label = box.querySelector(".label");
+                    const boxRect = label.getBoundingClientRect();
+
+                    if (boxRect.top < 15) {
+                        label.classList.add("label-bottom");
+                    }
+                });
+            }
+        </script>
+    </head>
+
+    <body>
+        <div class="image-container" id="imageContainer" data-image="{{ image }}" data-objects="{{ objects|tojson }}">
+            <img
+                class="workspace-image"
+                src="/static/training/{{ image }}"
+                onload="loadFunction()"
+                alt="uploaded image"
+            >
+        </div>
+    </body>
+
+    <footer>
+        <a href="http://127.0.0.1:8000/">Click to Return to Homepage</a>
+    </footer>
+</html>

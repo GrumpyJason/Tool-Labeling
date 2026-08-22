@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html>
+    <head>
+        <title>Tool Detection Interface (Live Webcam)</title>
+
+        <style>
+            .vid-container {
+                position: relative;
+                display: flex;
+            }
+
+            .box {
+                position: absolute;
+                border: 3px solid rgba(252, 0, 0, 0.5);
+                box-sizing: border-box;
+                cursor: pointer; 
+            }
+
+            .label {
+                position: absolute;
+                top: -32px;
+                left: 0;
+                font-family: Arial, sans-serif;
+                font-size: 14px;
+                white-space: nowrap;
+                font-weight: bold;
+            }
+
+            .tooltip {
+                display: none;
+                position: absolute;
+                left: 0;
+                top: 100%;
+                width: 250px;
+                background: rgba(220, 235, 245, 0.8);
+                border: 2px solid black;
+                padding: 10px;
+                font-family: Arial, sans-serif;
+                font-size: 11px;
+                z-index: 10;
+            }
+
+            .box:hover .tooltip {
+                display: block;
+            }
+        </style>
+
+        <script>
+            async function startWebcam() {
+                const cam = document.getElementById("webcam");
+
+                try {
+                    const stream = await navigator.mediaDevices.getUserMedia({
+                        video: {
+                            width: { ideal: 1280 },
+                            height: { ideal: 720 } 
+                        },
+                        audio: false
+                    });
+
+                    cam.srcObject = stream;
+
+                    cam.addEventListener("loadedmetadata", () => {
+                        captureFrame();
+
+                        setInterval(captureFrame, 45000);
+                    }, { once: true });
+                } catch (error) {
+                    console.error("Could not access webcam:", error);
+                }
+            }
+
+            window.onload = startWebcam;
+
+            function captureFrame() {
+                const container = document.getElementById("vidContainer");
+                const cam = document.getElementById("webcam");
+                const canvas = document.getElementById("capture");
+                const context = canvas.getContext("2d");
+
+                canvas.width = cam.videoWidth;
+                canvas.height = cam.videoHeight;
+
+                context.drawImage(
+                    cam,
+                    0,
+                    0,
+                    canvas.width,
+                    canvas.height
+                );
+
+                canvas.toBlob(async (imageBlob) => {
+                    if (!imageBlob) {
+                        console.error("Could not create image from webcam frame. ");
+                        return;
+                    }
+
+                    const formData = new FormData();
+                    formData.append("image", imageBlob);
+
+                    try {
+                        //response points to dictionary in form of {"objects": objects}
+                        const response = await fetch("/analyze/webcam/frame", {
+                            method: "POST",
+                            body: formData
+                        });
+
+                        if (!response.ok) {
+                            throw new Error(`Server returned ${response.status}`);
+                        }
+
+                        const data = await response.json();
+                        container.style.width = data.objects[0].image.width + "px";
+                        container.style.height = data.objects[0].image.height + "px";
+                        
+                        document.querySelectorAll(".box").forEach(box => box.remove());
+
+                        const detections = data.objects.slice(1);
+                        detections.forEach(obj => {
+                            const [x1, y1, x2, y2] = obj.bbox;
+
+                            const box = document.createElement("div");
+                            box.className = "box";
+                            box.style.left = parseInt(x1) + "px";
+                            box.style.top = parseInt(y1) + "px";
+                            box.style.width = parseInt(x2 - x1) + "px";
+                            box.style.height = parseInt(y2 - y1) + "px";
+
+                            box.innerHTML = `
+                                <div class="label">
+                                    Tool: ${obj.name} (Confidence: ${obj.confidence})
+                                </div>
+
+                                <div class="tooltip">
+                                    <strong>Reasoning:</strong>
+                                    <br>
+                                    ${obj.reasoning}
+                                    <br>
+                                    <strong>Uncertainty:</strong>
+                                    <br>
+                                    ${obj.uncertainty}
+                                </div>
+                            `;
+
+                            container.appendChild(box);
+                        });
+                    } catch (error) {
+                        console.error("Error occurred analyzing image and returning analysis data: " + error);
+                    }
+                }, "image/jpeg", 0.9);
+            }
+        </script>
+    </head>
+
+    <body>
+        <br>
+        <br>
+        <br>
+        <br>
+        <div class="vid-container" id="vidContainer">
+            <video id="webcam" autoplay playsinline muted></video>
+            <canvas id="capture" hidden></canvas>
+        </div>
+    </body>
+
+    <footer>
+        <a href="http://127.0.0.1:8000/">Click to Return to Homepage</a>
+    </footer>
+</html>
